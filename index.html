@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FMA-UE Calculator</title>
+    <style>
+        :root {
+            --nav-bg: #1e293b;
+            --nav-active: #3b82f6;
+            --body-bg: #f1f5f9;
+            --primary: #0f766e;
+            --primary-light: #ccfbf1;
+            --border: #d1d5db;
+            --text-main: #1f2937;
+            --text-muted: #64748b;
+            --card-bg: #ffffff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--body-bg);
+            color: var(--text-main);
+            padding-bottom: 130px;
+        }
+
+        /* Sticky Header & Tabs */
+        .master-header {
+            background-color: var(--nav-bg);
+            color: white;
+            padding: 12px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.12);
+        }
+
+        .nav-container {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .nav-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        .side-selector {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .side-selector label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: #cbd5e1;
+            border: none;
+            padding: 7px 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover { background: rgba(255, 255, 255, 0.2); color: white; }
+        .tab-btn.active { background: var(--nav-active); color: white; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); }
+        .tab-badge {
+            display: inline-block;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            margin-left: 4px;
+        }
+
+        /* Main Container */
+        .main-content {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 0 14px;
+        }
+
+        .calc-panel {
+            display: none;
+            background: var(--card-bg);
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .calc-panel.active { display: block; }
+
+        .panel-title {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .panel-subtitle {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        /* Subsection Header */
+        .sub-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+            border-left: 4px solid var(--primary);
+            padding: 10px 14px;
+            margin: 22px 0 12px 0;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .sub-header h2 {
+            font-size: 1rem;
+            color: #0f172a;
+        }
+
+        .sub-score-pill {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--primary);
+            background: var(--primary-light);
+            padding: 3px 10px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+
+        .instruction-note {
+            font-size: 0.83rem;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        /* Item Cards */
+        .item-block {
+            background: #fafafa;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+
+        .item-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 3px;
+            color: #111827;
+        }
+
+        .item-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        /* Horizontal Option Grid (2 or 3 cols) */
+        .opt-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .opt-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .opt-card {
+            cursor: pointer;
+            display: block;
+        }
+
+        .opt-card input { display: none; }
+
+        .opt-box {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 10px 8px;
+            min-height: 62px;
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            transition: all 0.15s;
+        }
+
+        .opt-box:hover { background: #f8fafc; border-color: #94a3b8; }
+
+        .opt-box .num {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 2px;
+        }
+
+        .opt-box .txt {
+            font-size: 0.76rem;
+            line-height: 1.25;
+            color: #475569;
+        }
+
+        .opt-card input:checked + .opt-box {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .opt-card input:checked + .opt-box .num,
+        .opt-card input:checked + .opt-box .txt {
+            color: white;
+        }
+
+        /* Locked Rule Styling (Part A.V) */
+        .locked-block {
+            opacity: 0.55;
+            background: #f1f5f9;
+        }
+        .locked-block .opt-grid-3 { pointer-events: none; }
+
+        .rule-alert {
+            font-size: 0.82rem;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .rule-locked { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .rule-unlocked { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+
+        /* Compact Table for I & J (PROM & Pain) */
+        .quick-fill-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .btn-mini {
+            background: #e2e8f0;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-mini:hover { background: #cbd5e1; }
+
+        .ij-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        .ij-table th, .ij-table td {
+            border: 1px solid #e2e8f0;
+            padding: 8px 6px;
+            text-align: center;
+        }
+
+        .ij-table th {
+            background: #f8fafc;
+            color: #0f172a;
+            font-weight: 700;
+        }
+
+        .ij-table td.joint-name {
+            text-align: left;
+            font-weight: 600;
+            padding-left: 10px;
+            background: #ffffff;
+        }
+
+        .ij-group-row td {
+            background: #e2e8f0;
+            font-weight: 700;
+            text-align: left;
+            padding: 6px 10px;
+            color: #334155;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mini-radio-group {
+            display: inline-flex;
+            gap: 4px;
+        }
+
+        .mini-radio-group label {
+            cursor: pointer;
+        }
+
+        .mini-radio-group input { display: none; }
+
+        .mini-pill {
+            display: inline-block;
+            width: 32px;
+            height: 30px;
+            line-height: 28px;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            background: white;
+            color: #334155;
+        }
+
+        .mini-radio-group input:checked + .mini-pill {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        /* Summary Panel */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .stat-box.highlight {
+            background: #ecfdf5;
+            border: 2px solid #10b981;
+        }
+
+        .stat-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; }
+        .stat-val { font-size: 1.5rem; font-weight: 800; color: #0f172a; }
+        .stat-box.highlight .stat-val { color: #047857; }
+
+        .missing-alert {
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+        .missing-warn { background: #fffbeb; border: 1px solid #fde68a; color: #b45309; }
+        .missing-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+
+        .preview-box {
+            width: 100%;
+            min-height: 220px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.82rem;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #f8fafc;
+            color: #0f172a;
+            resize: vertical;
+        }
+
+        .panel-nav-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .btn-nav {
+            background: #e2e8f0;
+            color: #1e293b;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .btn-nav:hover { background: #cbd5e1; }
+        .btn-nav.next { background: var(--nav-active); color: white; }
+        .btn-nav.next:hover { background: #2563eb; }
+
+        /* Sticky Footer */
+        .sticky-footer {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: #0f172a;
+            color: white;
+            padding: 12px 16px;
+            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.18);
+            z-index: 999;
+        }
+
+        .footer-container {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .live-score-text { font-size: 0.95rem; font-weight: 700; }
+        .live-score-text span { color: #34d399; font-size: 1.25rem; }
+        .live-sub { font-size: 0.78rem; color: #94a3b8; font-weight: 500; margin-top: 2px; }
+
+        .footer-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .btn {
+            border: none;
+            padding: 9px 14px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .btn-copy { background: #10b981; color: white; }
+        .btn-copy:hover { background: #059669; }
+        .btn-copy-full { background: #3b82f6; color: white; }
+        .btn-copy-full:hover { background: #2563eb; }
+        .btn-reset { background: #ef4444; color: white; }
+        .btn-reset:hover { background: #dc2626; }
+
+        /* Toast notification */
+        #toast {
+            visibility: hidden;
+            position: fixed;
+            bottom: 85px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #10b981;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            z-index: 2000;
+        }
+        #toast.show { visibility: visible; }
+
+        @media (max-width: 650px) {
+            .opt-grid-3 { grid-template-columns: 1fr; }
+            .opt-box { flex-direction: row; justify-content: flex-start; text-align: left; gap: 12px; min-height: auto; padding: 10px 12px; }
+            .opt-box .num { min-width: 20px; margin-bottom: 0; }
+            .footer-container { flex-direction: column; text-align: center; }
+            .footer-btns { justify-content: center; }
+            .mini-pill { width: 26px; height: 28px; line-height: 26px; font-size: 0.78rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="master-header">
+    <div class="nav-container">
+        <div class="header-top">
+            <div class="nav-title">🩺 FMA-UE Calculator</div>
+            <div class="side-selector">
+                <span>Affected Side:</span>
+                <label><input type="radio" name="affected_side" value="Left" checked onchange="calculateAll()"> Left</label>
+                <label><input type="radio" name="affected_side" value="Right" onchange="calculateAll()"> Right</label>
+            </div>
+        </div>
+        <nav class="nav-tabs">
+            <button class="tab-btn active" data-tab="secA" onclick="switchTab('secA')">A. UE <span class="tab-badge" id="badge-A">0/36</span></button>
+            <button class="tab-btn" data-tab="secB" onclick="switchTab('secB')">B. Wrist <span class="tab-badge" id="badge-B">0/10</span></button>
+            <button class="tab-btn" data-tab="secC" onclick="switchTab('secC')">C. Hand <span class="tab-badge" id="badge-C">0/14</span></button>
+            <button class="tab-btn" data-tab="secD" onclick="switchTab('secD')">D. Coord <span class="tab-badge" id="badge-D">0/6</span></button>
+            <button class="tab-btn" data-tab="secH" onclick="switchTab('secH')">H. Sensation <span class="tab-badge" id="badge-H">0/12</span></button>
+            <button class="tab-btn" data-tab="secIJ" onclick="switchTab('secIJ')">I &amp; J. PROM/Pain <span class="tab-badge" id="badge-IJ">0/24 · 0/24</span></button>
+            <button class="tab-btn" data-tab="secSum" onclick="switchTab('secSum')">📋 Summary</button>
+        </nav>
+    </div>
+</header>
+
+<main class="main-content">
+    <form id="fma-form">
+
+        <!-- ==================== SECTION A: UPPER EXTREMITY ==================== -->
+        <div id="secA" class="calc-panel active">
+            <h1 class="panel-title">A. Upper Extremity (Sitting Position)</h1>
+            <p class="panel-subtitle">Max score: 36 points. Assess motor function across reflex activity, synergies, and isolated movement.</p>
+
+            <!-- A.I -->
+            <div class="sub-header">
+                <h2>I. Reflex Activity</h2>
+                <span class="sub-score-pill" id="sub-AI">0 / 4</span>
+            </div>
+            <div class="item-block">
+                <div class="item-title">Flexors (biceps &amp; finger flexors — at least one)</div>
+                <div class="opt-grid-2">
+                    <label class="opt-card"><input type="radio" name="a1_flex" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">None</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a1_flex" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Can be elicited</span></div></label>
+                </div>
+            </div>
+            <div class="item-block">
+                <div class="item-title">Extensors (triceps)</div>
+                <div class="opt-grid-2">
+                    <label class="opt-card"><input type="radio" name="a1_ext" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">None</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a1_ext" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Can be elicited</span></div></label>
+                </div>
+            </div>
+
+            <!-- A.II -->
+            <div class="sub-header">
+                <h2>II. Volitional Movement Within Synergies</h2>
+                <span class="sub-score-pill" id="sub-AII">0 / 18</span>
+            </div>
+            <div class="instruction-note">
+                <strong>Flexor synergy:</strong> Hand from contralateral knee to ipsilateral ear (without gravitational help).
+            </div>
+            <div id="aii-flexor-container"></div>
+
+            <div class="instruction-note" style="margin-top: 14px;">
+                <strong>Extensor synergy:</strong> Hand from ipsilateral ear to contralateral knee.
+            </div>
+            <div id="aii-extensor-container"></div>
+
+            <!-- A.III -->
+            <div class="sub-header">
+                <h2>III. Volitional Movement Mixing Synergies</h2>
+                <span class="sub-score-pill" id="sub-AIII">0 / 6</span>
+            </div>
+            <div class="item-block">
+                <div class="item-title">Hand to lumbar spine</div>
+                <div class="item-desc">Starting position: hand on lap (without compensation)</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="a3_1" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Cannot perform or hand in front of ASIS</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a3_1" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Hand behind ASIS (no compensation)</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a3_1" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Hand to lumbar spine (no compensation)</span></div></label>
+                </div>
+            </div>
+            <div class="item-block">
+                <div class="item-title">Shoulder flexion 0°–90°</div>
+                <div class="item-desc">Elbow at 0°, pronation-supination 0°</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="a3_2" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Immediate abduction or elbow flexion</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a3_2" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Abduction or elbow flexion during movement</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a3_2" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Flexion 90°, no abduction or elbow flexion</span></div></label>
+                </div>
+            </div>
+            <div class="item-block">
+                <div class="item-title">Pronation-supination (elbow 90°)</div>
+                <div class="item-desc">Elbow at 90°, shoulder at 0°</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="a3_3" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">No pronation/supination, start pos. impossible</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a3_3" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Limited pronation/supination, maintains start pos.</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a3_3" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Full pronation/supination, maintains start pos.</span></div></label>
+                </div>
+            </div>
+
+            <!-- A.IV -->
+            <div class="sub-header">
+                <h2>IV. Volitional Movement with Little or No Synergy</h2>
+                <span class="sub-score-pill" id="sub-AIV">0 / 6</span>
+            </div>
+            <div class="item-block">
+                <div class="item-title">Shoulder abduction 0°–90°</div>
+                <div class="item-desc">Elbow at 0°, forearm neutral/pronated</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="a4_1" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Immediate supination or elbow flexion</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a4_1" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Supination or elbow flexion during movement</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a4_1" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Abduction 90°, maintains extension &amp; pronation</span></div></label>
+                </div>
+            </div>
+            <div class="item-block">
+                <div class="item-title">Shoulder flexion 90°–180°</div>
+                <div class="item-desc">Elbow at 0°, pronation-supination 0°</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="a4_2" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Immediate abduction or elbow flexion</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a4_2" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Abduction or elbow flexion during movement</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a4_2" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Flexion 180°, no abduction or elbow flexion</span></div></label>
+                </div>
+            </div>
+            <div class="item-block">
+                <div class="item-title">Pronation/supination (elbow 0°)</div>
+                <div class="item-desc">Elbow at 0°, shoulder at 30°–90° flexion</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="a4_3" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">No pronation/supination, start pos. impossible</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a4_3" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Limited pronation/supination, maintains start pos.</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a4_3" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Full pronation/supination, maintains start pos.</span></div></label>
+                </div>
+            </div>
+
+            <!-- A.V -->
+            <div class="sub-header">
+                <h2>V. Normal Reflex Activity</h2>
+                <span class="sub-score-pill" id="sub-AV">0 / 2</span>
+            </div>
+            <div id="av-rule-alert" class="rule-alert rule-locked">
+                🔒 Assessed only if Part IV achieves 6/6 points. Currently scored 0 per FMA-UE protocol.
+            </div>
+            <div class="item-block locked-block" id="av-block">
+                <div class="item-title">Biceps, triceps, finger flexors (compare with unaffected side)</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="a5_1" value="0" disabled><div class="opt-box"><span class="num">0</span><span class="txt">Hyper: 2 of 3 reflexes markedly hyperactive</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a5_1" value="1" disabled><div class="opt-box"><span class="num">1</span><span class="txt">Lively: 1 markedly hyperactive or ≥2 lively</span></div></label>
+                    <label class="opt-card"><input type="radio" name="a5_1" value="2" disabled><div class="opt-box"><span class="num">2</span><span class="txt">Normal: max 1 reflex lively, none hyperactive</span></div></label>
+                </div>
+            </div>
+
+            <div class="panel-nav-row">
+                <span></span>
+                <button type="button" class="btn-nav next" onclick="switchTab('secB')">Next: B. Wrist →</button>
+            </div>
+        </div>
+
+        <!-- ==================== SECTION B: WRIST ==================== -->
+        <div id="secB" class="calc-panel">
+            <h1 class="panel-title">B. Wrist</h1>
+            <p class="panel-subtitle">Max score: 10 points. Support may be provided at the elbow to take or hold the starting position; no support at wrist. Check PROM prior to testing.</p>
+
+            <div class="item-block">
+                <div class="item-title">1. Stability at 15° dorsiflexion (elbow 90°)</div>
+                <div class="item-desc">Elbow at 90°, forearm pronated, shoulder at 0°</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="b_1" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Less than 15° active dorsiflexion</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_1" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Dorsiflexion 15°, no resistance tolerated</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_1" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Maintains dorsiflexion against resistance</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">2. Repeated dorsiflexion / volar flexion (elbow 90°)</div>
+                <div class="item-desc">Elbow at 90°, forearm pronated, shoulder at 0°, slight finger flexion</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="b_2" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Cannot perform volitionally</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_2" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Limited active range of motion</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_2" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Full active range of motion, smoothly</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">3. Stability at 15° dorsiflexion (elbow 0°)</div>
+                <div class="item-desc">Elbow at 0°, forearm pronated, slight shoulder flexion/abduction</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="b_3" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Less than 15° active dorsiflexion</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_3" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Dorsiflexion 15°, no resistance tolerated</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_3" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Maintains dorsiflexion against resistance</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">4. Repeated dorsiflexion / volar flexion (elbow 0°)</div>
+                <div class="item-desc">Elbow at 0°, forearm pronated, slight shoulder flexion/abduction</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="b_4" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Cannot perform volitionally</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_4" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Limited active range of motion</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_4" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Full active range of motion, smoothly</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">5. Circumduction</div>
+                <div class="item-desc">Elbow at 90°, forearm pronated, shoulder at 0°</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="b_5" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Cannot perform volitionally</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_5" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Jerky movement or incomplete</span></div></label>
+                    <label class="opt-card"><input type="radio" name="b_5" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Complete and smooth circumduction</span></div></label>
+                </div>
+            </div>
+
+            <div class="panel-nav-row">
+                <button type="button" class="btn-nav" onclick="switchTab('secA')">← A. UE</button>
+                <button type="button" class="btn-nav next" onclick="switchTab('secC')">Next: C. Hand →</button>
+            </div>
+        </div>
+
+        <!-- ==================== SECTION C: HAND ==================== -->
+        <div id="secC" class="calc-panel">
+            <h1 class="panel-title">C. Hand</h1>
+            <p class="panel-subtitle">Max score: 14 points. Support may be provided at the elbow to keep 90° flexion; no support at the wrist. Compare with unaffected hand; objects interposed; active grasp.</p>
+
+            <div class="item-block">
+                <div class="item-title">1. Mass flexion</div>
+                <div class="item-desc">From full active or passive extension</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="c_1" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">None</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_1" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Partial</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_1" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Full</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">2. Mass extension</div>
+                <div class="item-desc">From full active or passive flexion</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="c_2" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">None</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_2" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Partial</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_2" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Full</span></div></label>
+                </div>
+            </div>
+
+            <div class="sub-header">
+                <h2>Grasp</h2>
+                <span class="sub-score-pill" id="sub-C-grasp">0 / 10</span>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">a. Hook grasp</div>
+                <div class="item-desc">Flexion in PIP &amp; DIP (digits II–V), extension in MCP II–V</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="c_3" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Cannot be performed</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_3" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Can hold position but weak</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_3" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Maintains position against resistance</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">b. Thumb adduction</div>
+                <div class="item-desc">1st CMC, MCP, IP at 0°; scrap of paper between thumb and 2nd MCP joint</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="c_4" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Cannot be performed</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_4" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Can hold paper, not against tug</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_4" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Can hold paper against a tug</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">c. Pincer grasp, opposition</div>
+                <div class="item-desc">Pulpa of thumb against pulpa of 2nd finger; pencil, tug upward</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="c_5" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Cannot be performed</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_5" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Can hold pencil, not against tug</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_5" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Can hold pencil against a tug</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">d. Cylinder grasp</div>
+                <div class="item-desc">Cylinder-shaped object (small can), tug upward, opposition of thumb &amp; fingers</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="c_6" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Cannot be performed</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_6" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Can hold cylinder, not against tug</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_6" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Can hold cylinder against a tug</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">e. Spherical grasp</div>
+                <div class="item-desc">Fingers in abduction/flexion, thumb opposed; tennis ball, tug away</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="c_7" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Cannot be performed</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_7" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Can hold ball, not against tug</span></div></label>
+                    <label class="opt-card"><input type="radio" name="c_7" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Can hold ball against a tug</span></div></label>
+                </div>
+            </div>
+
+            <div class="panel-nav-row">
+                <button type="button" class="btn-nav" onclick="switchTab('secB')">← B. Wrist</button>
+                <button type="button" class="btn-nav next" onclick="switchTab('secD')">Next: D. Coordination →</button>
+            </div>
+        </div>
+
+        <!-- ==================== SECTION D: COORDINATION / SPEED ==================== -->
+        <div id="secD" class="calc-panel">
+            <h1 class="panel-title">D. Coordination / Speed</h1>
+            <p class="panel-subtitle">Max score: 6 points. Sitting, after one trial with both arms, eyes closed, tip of index finger from knee to nose, 5 times as fast as possible.</p>
+
+            <div class="item-block">
+                <div class="item-title">1. Tremor</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="d_1" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Marked</span></div></label>
+                    <label class="opt-card"><input type="radio" name="d_1" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Slight</span></div></label>
+                    <label class="opt-card"><input type="radio" name="d_1" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">None</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">2. Dysmetria</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="d_2" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Pronounced or unsystematic</span></div></label>
+                    <label class="opt-card"><input type="radio" name="d_2" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Slight and systematic</span></div></label>
+                    <label class="opt-card"><input type="radio" name="d_2" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">No dysmetria</span></div></label>
+                </div>
+            </div>
+
+            <div class="item-block">
+                <div class="item-title">3. Time (start and end with hand on knee)</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="d_3" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">≥ 6s slower than unaffected side</span></div></label>
+                    <label class="opt-card"><input type="radio" name="d_3" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">2–5s slower than unaffected side</span></div></label>
+                    <label class="opt-card"><input type="radio" name="d_3" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">&lt; 2s difference</span></div></label>
+                </div>
+            </div>
+
+            <div class="panel-nav-row">
+                <button type="button" class="btn-nav" onclick="switchTab('secC')">← C. Hand</button>
+                <button type="button" class="btn-nav next" onclick="switchTab('secH')">Next: H. Sensation →</button>
+            </div>
+        </div>
+
+        <!-- ==================== SECTION H: SENSATION ==================== -->
+        <div id="secH" class="calc-panel">
+            <h1 class="panel-title">H. Sensation (Upper Extremity)</h1>
+            <p class="panel-subtitle">Max score: 12 points. Eyes closed, compared with the unaffected side.</p>
+
+            <div class="sub-header">
+                <h2>Light Touch</h2>
+                <span class="sub-score-pill" id="sub-H-lt">0 / 4</span>
+            </div>
+            <div class="item-block">
+                <div class="item-title">1. Upper arm, forearm</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="h_1" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Anesthesia</span></div></label>
+                    <label class="opt-card"><input type="radio" name="h_1" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Hypoesthesia / dysesthesia</span></div></label>
+                    <label class="opt-card"><input type="radio" name="h_1" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Normal</span></div></label>
+                </div>
+            </div>
+            <div class="item-block">
+                <div class="item-title">2. Palmar surface of the hand</div>
+                <div class="opt-grid-3">
+                    <label class="opt-card"><input type="radio" name="h_2" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">Anesthesia</span></div></label>
+                    <label class="opt-card"><input type="radio" name="h_2" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">Hypoesthesia / dysesthesia</span></div></label>
+                    <label class="opt-card"><input type="radio" name="h_2" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">Normal</span></div></label>
+                </div>
+            </div>
+
+            <div class="sub-header">
+                <h2>Position (Small Alterations in Position)</h2>
+                <span class="sub-score-pill" id="sub-H-pos">0 / 8</span>
+            </div>
+            <div class="instruction-note">
+                <strong>0:</strong> &lt; 3/4 correct or absence &nbsp;|&nbsp; <strong>1:</strong> 3/4 correct or considerable difference &nbsp;|&nbsp; <strong>2:</strong> 100% correct, little or no difference
+            </div>
+            <div id="h-pos-container"></div>
+
+            <div class="panel-nav-row">
+                <button type="button" class="btn-nav" onclick="switchTab('secD')">← D. Coordination</button>
+                <button type="button" class="btn-nav next" onclick="switchTab('secIJ')">Next: I &amp; J. PROM/Pain →</button>
+            </div>
+        </div>
+
+        <!-- ==================== SECTION I & J: PROM & PAIN ==================== -->
+        <div id="secIJ" class="calc-panel">
+            <h1 class="panel-title">I. Passive Joint Motion &amp; J. Joint Pain</h1>
+            <p class="panel-subtitle">Max score: 24 points each. Sitting position, compare with the unaffected side.</p>
+
+            <div class="instruction-note">
+                <strong>I. PROM:</strong> 0 = only few degrees (&lt;10° in shoulder) &nbsp;|&nbsp; 1 = decreased &nbsp;|&nbsp; 2 = normal<br>
+                <strong>J. Pain:</strong> 0 = pronounced pain during movement or very marked pain at end &nbsp;|&nbsp; 1 = some pain &nbsp;|&nbsp; 2 = no pain
+            </div>
+
+            <div class="quick-fill-bar">
+                <button type="button" class="btn-mini" onclick="fillAllIJ('i', 2)">✓ Set All PROM (I) = 2</button>
+                <button type="button" class="btn-mini" onclick="fillAllIJ('j', 2)">✓ Set All Pain (J) = 2</button>
+                <button type="button" class="btn-mini" onclick="clearIJ()">Clear I &amp; J</button>
+            </div>
+
+            <table class="ij-table">
+                <thead>
+                    <tr>
+                        <th style="text-align:left; padding-left:10px;">Joint / Movement</th>
+                        <th>I. PROM (<span id="tbl-sum-I">0</span>/24)</th>
+                        <th>J. Pain (<span id="tbl-sum-J">0</span>/24)</th>
+                    </tr>
+                </thead>
+                <tbody id="ij-tbody"></tbody>
+            </table>
+
+            <div class="panel-nav-row">
+                <button type="button" class="btn-nav" onclick="switchTab('secH')">← H. Sensation</button>
+                <button type="button" class="btn-nav next" onclick="switchTab('secSum')">View Summary &amp; Copy →</button>
+            </div>
+        </div>
+
+        <!-- ==================== SUMMARY & EXPORT ==================== -->
+        <div id="secSum" class="calc-panel">
+            <h1 class="panel-title">FMA-UE Summary &amp; CMS Charting</h1>
+            <p class="panel-subtitle">Review scores and copy plain-text output directly into your clinical documentation system.</p>
+
+            <div id="motor-missing-box" class="missing-alert missing-warn"></div>
+
+            <div class="summary-grid">
+                <div class="stat-box highlight">
+                    <div class="stat-label">TOTAL MOTOR (A–D)</div>
+                    <div class="stat-val" id="sum-motor">0 / 66</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">A. Upper Extremity</div>
+                    <div class="stat-val" id="sum-A">0 / 36</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">B. Wrist</div>
+                    <div class="stat-val" id="sum-B">0 / 10</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">C. Hand</div>
+                    <div class="stat-val" id="sum-C">0 / 14</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">D. Coordination / Speed</div>
+                    <div class="stat-val" id="sum-D">0 / 6</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">H. Sensation</div>
+                    <div class="stat-val" id="sum-H">0 / 12</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">I. Passive Joint Motion</div>
+                    <div class="stat-val" id="sum-I">0 / 24</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">J. Joint Pain</div>
+                    <div class="stat-val" id="sum-J">0 / 24</div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 8px; font-weight: 700; font-size: 0.9rem; color: #334155;">CMS Plain-Text Preview (Summary):</div>
+            <textarea id="cms-preview" class="preview-box" readonly></textarea>
+
+            <div class="panel-nav-row">
+                <button type="button" class="btn-nav" onclick="switchTab('secIJ')">← I &amp; J. PROM/Pain</button>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-copy" onclick="copyText('summary')">Copy Summary</button>
+                    <button type="button" class="btn btn-copy-full" onclick="copyText('full')">Copy Full Detail</button>
+                </div>
+            </div>
+        </div>
+
+    </form>
+</main>
+
+<div id="toast">Copied to clipboard!</div>
+
+<div class="sticky-footer">
+    <div class="footer-container">
+        <div>
+            <div class="live-score-text">Motor (A–D): <span id="footer-motor">0 / 66</span></div>
+            <div class="live-sub" id="footer-sub">H: 0/12 · I: 0/24 · J: 0/24</div>
+        </div>
+        <div class="footer-btns">
+            <button type="button" class="btn btn-copy" onclick="copyText('summary')">Copy Summary</button>
+            <button type="button" class="btn btn-copy-full" onclick="copyText('full')">Copy Full</button>
+            <button type="button" class="btn btn-reset" onclick="resetForm()">Reset All</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== DYNAMIC ITEM DEFINITIONS ====================
+    const aiiFlexorItems = [
+        { name: 'a2_1', label: 'Shoulder: Retraction' },
+        { name: 'a2_2', label: 'Shoulder: Elevation' },
+        { name: 'a2_3', label: 'Shoulder: Abduction (90°)' },
+        { name: 'a2_4', label: 'Shoulder: External rotation' },
+        { name: 'a2_5', label: 'Elbow: Flexion' },
+        { name: 'a2_6', label: 'Forearm: Supination' }
+    ];
+
+    const aiiExtensorItems = [
+        { name: 'a2_7', label: 'Shoulder: Adduction / internal rotation' },
+        { name: 'a2_8', label: 'Elbow: Extension' },
+        { name: 'a2_9', label: 'Forearm: Pronation' }
+    ];
+
+    const hPosItems = [
+        { name: 'h_3', label: '3. Shoulder' },
+        { name: 'h_4', label: '4. Elbow' },
+        { name: 'h_5', label: '5. Wrist' },
+        { name: 'h_6', label: '6. Thumb (IP-joint)' }
+    ];
+
+    const ijItems = [
+        { group: 'Shoulder', id: 1, label: 'Flexion (0°–180°)' },
+        { group: 'Shoulder', id: 2, label: 'Abduction (0°–90°)' },
+        { group: 'Shoulder', id: 3, label: 'External rotation' },
+        { group: 'Shoulder', id: 4, label: 'Internal rotation' },
+        { group: 'Elbow', id: 5, label: 'Flexion' },
+        { group: 'Elbow', id: 6, label: 'Extension' },
+        { group: 'Forearm', id: 7, label: 'Pronation' },
+        { group: 'Forearm', id: 8, label: 'Supination' },
+        { group: 'Wrist', id: 9, label: 'Flexion' },
+        { group: 'Wrist', id: 10, label: 'Extension' },
+        { group: 'Fingers', id: 11, label: 'Flexion' },
+        { group: 'Fingers', id: 12, label: 'Extension' }
+    ];
+
+    // Build repeating blocks cleanly on load
+    function buildDynamicSections() {
+        const renderSimple012 = (items, containerId, labels = ['None', 'Partial', 'Full']) => {
+            const el = document.getElementById(containerId);
+            el.innerHTML = items.map(item => `
+                <div class="item-block">
+                    <div class="item-title">${item.label}</div>
+                    <div class="opt-grid-3">
+                        <label class="opt-card"><input type="radio" name="${item.name}" value="0"><div class="opt-box"><span class="num">0</span><span class="txt">${labels[0]}</span></div></label>
+                        <label class="opt-card"><input type="radio" name="${item.name}" value="1"><div class="opt-box"><span class="num">1</span><span class="txt">${labels[1]}</span></div></label>
+                        <label class="opt-card"><input type="radio" name="${item.name}" value="2"><div class="opt-box"><span class="num">2</span><span class="txt">${labels[2]}</span></div></label>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        renderSimple012(aiiFlexorItems, 'aii-flexor-container');
+        renderSimple012(aiiExtensorItems, 'aii-extensor-container');
+        renderSimple012(hPosItems, 'h-pos-container', ['< 3/4 correct / absent', '3/4 correct / diff.', '100% correct / normal']);
+
+        // Build I & J Table
+        const tbody = document.getElementById('ij-tbody');
+        let lastGroup = '';
+        let html = '';
+        ijItems.forEach(item => {
+            if (item.group !== lastGroup) {
+                html += `<tr class="ij-group-row"><td colspan="3">${item.group}</td></tr>`;
+                lastGroup = item.group;
+            }
+            html += `
+                <tr>
+                    <td class="joint-name">${item.label}</td>
+                    <td>
+                        <div class="mini-radio-group">
+                            <label><input type="radio" name="i_${item.id}" value="0"><span class="mini-pill">0</span></label>
+                            <label><input type="radio" name="i_${item.id}" value="1"><span class="mini-pill">1</span></label>
+                            <label><input type="radio" name="i_${item.id}" value="2"><span class="mini-pill">2</span></label>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="mini-radio-group">
+                            <label><input type="radio" name="j_${item.id}" value="0"><span class="mini-pill">0</span></label>
+                            <label><input type="radio" name="j_${item.id}" value="1"><span class="mini-pill">1</span></label>
+                            <label><input type="radio" name="j_${item.id}" value="2"><span class="mini-pill">2</span></label>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+    }
+
+    // ==================== TAB NAVIGATION ====================
+    function switchTab(tabId) {
+        document.querySelectorAll('.calc-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+        if (activeBtn) activeBtn.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (tabId === 'secSum') calculateAll();
+    }
+
+    // ==================== SCORING ENGINE ====================
+    function getVal(name) {
+        const checked = document.querySelector(`input[name="${name}"]:checked`);
+        return checked ? parseInt(checked.value, 10) : null;
+    }
+
+    function sumGroup(names) {
+        let sum = 0;
+        let answered = 0;
+        names.forEach(n => {
+            const v = getVal(n);
+            if (v !== null) { sum += v; answered++; }
+        });
+        return { sum, answered, total: names.length };
+    }
+
+    function calculateAll() {
+        const a1 = sumGroup(['a1_flex', 'a1_ext']);
+        const a2 = sumGroup(['a2_1','a2_2','a2_3','a2_4','a2_5','a2_6','a2_7','a2_8','a2_9']);
+        const a3 = sumGroup(['a3_1', 'a3_2', 'a3_3']);
+        const a4 = sumGroup(['a4_1', 'a4_2', 'a4_3']);
+
+        // Part A.V protocol rule: only assessed if Part A.IV == 6
+        const avBlock = document.getElementById('av-block');
+        const avAlert = document.getElementById('av-rule-alert');
+        const avRadios = document.querySelectorAll('input[name="a5_1"]');
+        let a5Sum = 0;
+        let a5Answered = 1; // counts as resolved (0) when locked
+
+        if (a4.sum === 6) {
+            avBlock.classList.remove('locked-block');
+            avRadios.forEach(r => r.disabled = false);
+            avAlert.className = 'rule-alert rule-unlocked';
+            avAlert.textContent = '🔓 Part IV achieved 6/6 — please assess Normal Reflex Activity below.';
+            const v5 = getVal('a5_1');
+            if (v5 !== null) { a5Sum = v5; a5Answered = 1; } else { a5Sum = 0; a5Answered = 0; }
+        } else {
+            avBlock.classList.add('locked-block');
+            avRadios.forEach(r => { r.checked = false; r.disabled = true; });
+            avAlert.className = 'rule-alert rule-locked';
+            avAlert.textContent = '🔒 Assessed only if Part IV achieves 6/6 points. Currently scored 0 per FMA-UE protocol.';
+            a5Sum = 0;
+            a5Answered = 1;
+        }
+
+        const totalA = a1.sum + a2.sum + a3.sum + a4.sum + a5Sum;
+        const secB = sumGroup(['b_1','b_2','b_3','b_4','b_5']);
+        const secC = sumGroup(['c_1','c_2','c_3','c_4','c_5','c_6','c_7']);
+        const secCGrasp = sumGroup(['c_3','c_4','c_5','c_6','c_7']);
+        const secD = sumGroup(['d_1','d_2','d_3']);
+        const totalMotor = totalA + secB.sum + secC.sum + secD.sum;
+
+        const secH_lt = sumGroup(['h_1','h_2']);
+        const secH_pos = sumGroup(['h_3','h_4','h_5','h_6']);
+        const totalH = secH_lt.sum + secH_pos.sum;
+
+        const iNames = ijItems.map(x => `i_${x.id}`);
+        const jNames = ijItems.map(x => `j_${x.id}`);
+        const secI = sumGroup(iNames);
+        const secJ = sumGroup(jNames);
+
+        // Update sub-header pills
+        document.getElementById('sub-AI').textContent = `${a1.sum} / 4`;
+        document.getElementById('sub-AII').textContent = `${a2.sum} / 18`;
+        document.getElementById('sub-AIII').textContent = `${a3.sum} / 6`;
+        document.getElementById('sub-AIV').textContent = `${a4.sum} / 6`;
+        document.getElementById('sub-AV').textContent = `${a5Sum} / 2`;
+        document.getElementById('sub-C-grasp').textContent = `${secCGrasp.sum} / 10`;
+        document.getElementById('sub-H-lt').textContent = `${secH_lt.sum} / 4`;
+        document.getElementById('sub-H-pos').textContent = `${secH_pos.sum} / 8`;
+        document.getElementById('tbl-sum-I').textContent = secI.sum;
+        document.getElementById('tbl-sum-J').textContent = secJ.sum;
+
+        // Update tab badges
+        document.getElementById('badge-A').textContent = `${totalA}/36`;
+        document.getElementById('badge-B').textContent = `${secB.sum}/10`;
+        document.getElementById('badge-C').textContent = `${secC.sum}/14`;
+        document.getElementById('badge-D').textContent = `${secD.sum}/6`;
+        document.getElementById('badge-H').textContent = `${totalH}/12`;
+        document.getElementById('badge-IJ').textContent = `${secI.sum}/24 · ${secJ.sum}/24`;
+
+        // Update Summary cards
+        document.getElementById('sum-motor').textContent = `${totalMotor} / 66`;
+        document.getElementById('sum-A').textContent = `${totalA} / 36`;
+        document.getElementById('sum-B').textContent = `${secB.sum} / 10`;
+        document.getElementById('sum-C').textContent = `${secC.sum} / 14`;
+        document.getElementById('sum-D').textContent = `${secD.sum} / 6`;
+        document.getElementById('sum-H').textContent = `${totalH} / 12`;
+        document.getElementById('sum-I').textContent = `${secI.sum} / 24`;
+        document.getElementById('sum-J').textContent = `${secJ.sum} / 24`;
+
+        // Update Footer
+        document.getElementById('footer-motor').textContent = `${totalMotor} / 66`;
+        document.getElementById('footer-sub').textContent = `A: ${totalA}/36 · B: ${secB.sum}/10 · C: ${secC.sum}/14 · D: ${secD.sum}/6  |  H: ${totalH}/12 · I: ${secI.sum}/24 · J: ${secJ.sum}/24`;
+
+        // Missing Motor Items Check
+        const motorAnswered = a1.answered + a2.answered + a3.answered + a4.answered + a5Answered + secB.answered + secC.answered + secD.answered;
+        const motorTotalItems = 33;
+        const missingMotor = motorTotalItems - motorAnswered;
+        const missingBox = document.getElementById('motor-missing-box');
+        if (missingMotor > 0) {
+            missingBox.className = 'missing-alert missing-warn';
+            missingBox.textContent = `⚠️ Motor Section (A–D): ${missingMotor} of ${motorTotalItems} items not yet scored.`;
+        } else {
+            missingBox.className = 'missing-alert missing-ok';
+            missingBox.textContent = `✅ All 33 Motor Section (A–D) items completed.`;
+        }
+
+        // Update CMS Preview
+        document.getElementById('cms-preview').value = generateReport('summary', {
+            a1: a1.sum, a2: a2.sum, a3: a3.sum, a4: a4.sum, a5: a5Sum,
+            totalA, totalB: secB.sum, totalC: secC.sum, totalD: secD.sum,
+            totalMotor, totalH, totalI: secI.sum, totalJ: secJ.sum,
+            hAnswered: secH_lt.answered + secH_pos.answered,
+            iAnswered: secI.answered,
+            jAnswered: secJ.answered
+        });
+
+        return {
+            a1: a1.sum, a2: a2.sum, a3: a3.sum, a4: a4.sum, a5: a5Sum,
+            totalA, totalB: secB.sum, totalC: secC.sum, totalD: secD.sum,
+            totalMotor, totalH, totalI: secI.sum, totalJ: secJ.sum,
+            hAnswered: secH_lt.answered + secH_pos.answered,
+            iAnswered: secI.answered,
+            jAnswered: secJ.answered
+        };
+    }
+
+    // ==================== QUICK FILL I & J ====================
+    function fillAllIJ(prefix, val) {
+        ijItems.forEach(item => {
+            const radio = document.querySelector(`input[name="${prefix}_${item.id}"][value="${val}"]`);
+            if (radio) radio.checked = true;
+        });
+        calculateAll();
+    }
+
+    function clearIJ() {
+        ijItems.forEach(item => {
+            document.querySelectorAll(`input[name="i_${item.id}"], input[name="j_${item.id}"]`).forEach(r => r.checked = false);
+        });
+        calculateAll();
+    }
+
+    // ==================== REPORT GENERATION & CLIPBOARD ====================
+    function fmtVal(name) {
+        const v = getVal(name);
+        return v === null ? '-' : v;
+    }
+
+    function generateReport(mode, s) {
+        const side = document.querySelector('input[name="affected_side"]:checked').value;
+        let out = `Fugl-Meyer Assessment - Upper Extremity (FMA-UE) [${side} UE]\n`;
+        out += `--------------------------------------------------\n`;
+        out += `A. Upper Extremity: ${s.totalA} / 36 (I:${s.a1}/4, II:${s.a2}/18, III:${s.a3}/6, IV:${s.a4}/6, V:${s.a5}/2)\n`;
+        out += `B. Wrist: ${s.totalB} / 10\n`;
+        out += `C. Hand: ${s.totalC} / 14\n`;
+        out += `D. Coordination/Speed: ${s.totalD} / 6\n`;
+        out += `TOTAL MOTOR (A-D): ${s.totalMotor} / 66\n`;
+        out += `--------------------------------------------------\n`;
+        out += `H. Sensation: ${s.hAnswered > 0 ? s.totalH + ' / 12' : 'Not assessed'}\n`;
+        out += `I. Passive Joint Motion: ${s.iAnswered > 0 ? s.totalI + ' / 24' : 'Not assessed'}\n`;
+        out += `J. Joint Pain: ${s.jAnswered > 0 ? s.totalJ + ' / 24' : 'Not assessed'}\n`;
+
+        if (mode === 'full') {
+            out += `\n=== ITEMIZED SUBSCORES ===\n`;
+            out += `[A.I Reflex] Flexors: ${fmtVal('a1_flex')}/2, Extensors: ${fmtVal('a1_ext')}/2\n`;
+            out += `[A.II Flexor Synergy] Retract:${fmtVal('a2_1')}, Elev:${fmtVal('a2_2')}, Abd90:${fmtVal('a2_3')}, ExtRot:${fmtVal('a2_4')}, ElbFlex:${fmtVal('a2_5')}, Sup:${fmtVal('a2_6')}\n`;
+            out += `[A.II Extensor Synergy] Add/IntRot:${fmtVal('a2_7')}, ElbExt:${fmtVal('a2_8')}, Pron:${fmtVal('a2_9')}\n`;
+            out += `[A.III Mixing] Hand-Lumbar:${fmtVal('a3_1')}, ShFlex 0-90:${fmtVal('a3_2')}, Pron/Sup(Elb90):${fmtVal('a3_3')}\n`;
+            out += `[A.IV No Synergy] ShAbd 0-90:${fmtVal('a4_1')}, ShFlex 90-180:${fmtVal('a4_2')}, Pron/Sup(Elb0):${fmtVal('a4_3')}\n`;
+            out += `[A.V Normal Reflex] ${s.a4 === 6 ? fmtVal('a5_1') : '0 (IV < 6)'}/2\n`;
+            out += `[B. Wrist] Stab(90):${fmtVal('b_1')}, Rep(90):${fmtVal('b_2')}, Stab(0):${fmtVal('b_3')}, Rep(0):${fmtVal('b_4')}, Circum:${fmtVal('b_5')}\n`;
+            out += `[C. Hand] MassFlex:${fmtVal('c_1')}, MassExt:${fmtVal('c_2')}, Hook:${fmtVal('c_3')}, ThumbAdd:${fmtVal('c_4')}, Pincer:${fmtVal('c_5')}, Cyl:${fmtVal('c_6')}, Spher:${fmtVal('c_7')}\n`;
+            out += `[D. Coord/Speed] Tremor:${fmtVal('d_1')}, Dysmetria:${fmtVal('d_2')}, Time:${fmtVal('d_3')}\n`;
+            if (s.hAnswered > 0) {
+                out += `[H. Sensation] LT-Arm/Forearm:${fmtVal('h_1')}, LT-Palm:${fmtVal('h_2')}, Pos-Sh:${fmtVal('h_3')}, Pos-Elb:${fmtVal('h_4')}, Pos-Wr:${fmtVal('h_5')}, Pos-Thumb:${fmtVal('h_6')}\n`;
+            }
+            if (s.iAnswered > 0 || s.jAnswered > 0) {
+                out += `[I. PROM / J. Pain]\n`;
+                ijItems.forEach(item => {
+                    out += `  - ${item.group} ${item.label}: PROM=${fmtVal('i_' + item.id)}, Pain=${fmtVal('j_' + item.id)}\n`;
+                });
+            }
+        }
+        return out;
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function copyText(mode) {
+        const scores = calculateAll();
+        const text = generateReport(mode, scores);
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast(mode === 'summary' ? 'Summary copied for CMS!' : 'Full itemized results copied!');
+            }).catch(() => fallbackCopy(text, mode));
+        } else {
+            fallbackCopy(text, mode);
+        }
+    }
+
+    // Reliable fallback for local file:// or non-HTTPS hospital intranet browsers
+    function fallbackCopy(text, mode) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+            document.execCommand('copy');
+            showToast(mode === 'summary' ? 'Summary copied for CMS!' : 'Full itemized results copied!');
+        } catch (e) {
+            alert('Copy failed. Please copy directly from the Summary tab text box.');
+        }
+        document.body.removeChild(ta);
+    }
+
+    function resetForm() {
+        if (!confirm('Reset all FMA-UE entries?')) return;
+        document.getElementById('fma-form').reset();
+        calculateAll();
+        switchTab('secA');
+    }
+
+    // Initialize
+    buildDynamicSections();
+    document.getElementById('fma-form').addEventListener('change', calculateAll);
+    window.onload = calculateAll;
+</script>
+</body>
+</html>
